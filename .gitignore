@@ -1,0 +1,39 @@
+# dependencies
+/node_modules/
+/package-lock.json
+/yarn.lock
+
+# testing
+/coverage/
+
+# production build
+/build/
+/dist/
+
+# misc
+.DS_Store
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# editor settings
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Optional: if you use macOS or Linux swap files
+*~

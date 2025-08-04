@@ -1,0 +1,6 @@
+@KariNationBackend_HostAddress = http://localhost:5198
+
+GET {{KariNationBackend_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
