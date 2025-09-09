@@ -35,7 +35,7 @@ const DrawerMenu = ({ isOpen, onClose }) => {
         
         <nav style={styles.nav}>
           {menuItems.map((item) => {
-            if (item.adminOnly && currentUser?.role !== 'SuperUser') return null;
+            if (item.adminOnly && !currentUser?.isAdmin) return null;
             
             return (
               <Link

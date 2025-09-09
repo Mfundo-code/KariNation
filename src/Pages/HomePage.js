@@ -9,7 +9,7 @@ const HomePage = () => {
       <h1 style={styles.title}>Admin Dashboard</h1>
       <div style={styles.welcome}>
         <p>Welcome back, <strong>{currentUser?.email}</strong></p>
-        <p>Role: <strong>{currentUser?.role === 'SuperUser' ? 'Administrator' : 'User'}</strong></p>
+        <p>Role: <strong>{currentUser?.isAdmin ? 'Administrator' : 'User'}</strong></p>
       </div>
       
       <div style={styles.statsContainer}>

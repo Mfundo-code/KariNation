@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import SongItem from '../components/SongItem';
-import { getTopSongs, getMostPlayedSongs } from '../services/songs';
+import { getTopSongs, getMostPlayedSongs } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const LeaderboardPage = () => {
@@ -8,17 +8,21 @@ const LeaderboardPage = () => {
   const [mostPlayed, setMostPlayed] = useState([]);
   const [activeTab, setActiveTab] = useState('top10');
   const [loading, setLoading] = useState(true);
-  const { isSuperUser } = useAuth();
+  const { currentUser } = useAuth();
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [topRes, playedRes] = await Promise.all([
-          getTopSongs(),
-          getMostPlayedSongs()
-        ]);
-        setTopSongs(topRes.data);
-        setMostPlayed(playedRes.data);
+        setLoading(true);
+        
+        if (activeTab === 'top10') {
+          const response = await getTopSongs();
+          setTopSongs(response.data);
+        } else {
+          const response = await getMostPlayedSongs();
+          setMostPlayed(response.data);
+        }
+        
         setLoading(false);
       } catch (error) {
         console.error('Failed to fetch leaderboard:', error);
@@ -27,9 +31,9 @@ const LeaderboardPage = () => {
     };
     
     fetchData();
-  }, []);
+  }, [activeTab]);
 
-  if (loading) return <div style={styles.loading}>Loading leaderboard...</div>;
+  const isAdmin = currentUser?.isAdmin || false;
 
   return (
     <div style={styles.container}>
@@ -50,31 +54,35 @@ const LeaderboardPage = () => {
         </button>
       </div>
       
-      <div style={styles.list}>
-        {activeTab === 'top10' ? (
-          topSongs.map((song, index) => (
-            <div key={song.id} style={styles.leaderboardItem}>
-              <div style={styles.rank}>{index + 1}</div>
-              <SongItem 
-                song={song} 
-                onDelete={isSuperUser ? (() => {}) : null}
-                isAdmin={isSuperUser}
-              />
-            </div>
-          ))
-        ) : (
-          mostPlayed.map((song, index) => (
-            <div key={song.id} style={styles.leaderboardItem}>
-              <div style={styles.rank}>{index + 1}</div>
-              <SongItem 
-                song={song} 
-                onDelete={isSuperUser ? (() => {}) : null}
-                isAdmin={isSuperUser}
-              />
-            </div>
-          ))
-        )}
-      </div>
+      {loading ? (
+        <div style={styles.loading}>Loading leaderboard...</div>
+      ) : (
+        <div style={styles.list}>
+          {activeTab === 'top10' ? (
+            topSongs.map((song, index) => (
+              <div key={song.id} style={styles.leaderboardItem}>
+                <div style={styles.rank}>{index + 1}</div>
+                <SongItem 
+                  song={song} 
+                  onDelete={isAdmin ? (() => {}) : null}
+                  isAdmin={isAdmin}
+                />
+              </div>
+            ))
+          ) : (
+            mostPlayed.map((song, index) => (
+              <div key={song.id} style={styles.leaderboardItem}>
+                <div style={styles.rank}>{index + 1}</div>
+                <SongItem 
+                  song={song} 
+                  onDelete={isAdmin ? (() => {}) : null}
+                  isAdmin={isAdmin}
+                />
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 };
@@ -115,12 +123,7 @@ const styles = {
     alignItems: 'center',
     marginBottom: '20px',
     paddingBottom: '20px',
-    borderBottom: '1px solid #e2e8f0',
-    '&:last-child': {
-      borderBottom: 'none',
-      marginBottom: 0,
-      paddingBottom: 0
-    }
+    borderBottom: '1px solid #e2e8f0'
   },
   rank: {
     width: '40px',

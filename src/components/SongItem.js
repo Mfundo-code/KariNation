@@ -1,46 +1,40 @@
 import React from 'react';
 import { usePlayer } from '../context/PlayerContext';
 import { FaPlay, FaPause, FaHeart, FaRegHeart, FaStar } from 'react-icons/fa';
-import api from '../services/api';
-import { recordInteraction } from '../services/interactions';
+import { likeSong, rateSong } from '../services/api';
 
 const SongItem = ({ song, onDelete, isAdmin }) => {
   const { currentSong, isPlaying, playSong, togglePlay } = usePlayer();
-  const [isLiked, setIsLiked] = React.useState(false);
-  const [userRating, setUserRating] = React.useState(0);
+  const [isLiked, setIsLiked] = React.useState(song.is_liked || false);
+  const [userRating, setUserRating] = React.useState(song.user_rating || 0);
   
   const isCurrent = currentSong && currentSong.id === song.id;
-  
-  React.useEffect(() => {
-    // In a real app, we'd fetch user's interaction with this song
-    setIsLiked(false);
-    setUserRating(0);
-  }, [song.id]);
   
   const handlePlay = () => {
     if (isCurrent && isPlaying) {
       togglePlay();
     } else {
       playSong(song);
-      recordInteraction({ songId: song.id });
     }
   };
   
-  const toggleLike = () => {
-    const newLikeState = !isLiked;
-    setIsLiked(newLikeState);
-    recordInteraction({ 
-      songId: song.id, 
-      like: newLikeState 
-    });
+  const toggleLike = async () => {
+    try {
+      const newLikeState = !isLiked;
+      setIsLiked(newLikeState);
+      await likeSong(song.id, newLikeState);
+    } catch (error) {
+      console.error('Failed to update like:', error);
+    }
   };
   
-  const handleRating = (rating) => {
-    setUserRating(rating);
-    recordInteraction({ 
-      songId: song.id, 
-      rating: rating 
-    });
+  const handleRating = async (rating) => {
+    try {
+      setUserRating(rating);
+      await rateSong(song.id, rating);
+    } catch (error) {
+      console.error('Failed to update rating:', error);
+    }
   };
   
   return (
@@ -48,7 +42,7 @@ const SongItem = ({ song, onDelete, isAdmin }) => {
       <div style={styles.header}>
         <div>
           <h3 style={styles.title}>{song.title}</h3>
-          <p style={styles.artist}>{song.artistName}</p>
+          <p style={styles.artist}>{song.artist_name}</p>
         </div>
         
         <div style={styles.actions}>
@@ -74,17 +68,17 @@ const SongItem = ({ song, onDelete, isAdmin }) => {
         <div style={styles.stat}>
           <button onClick={toggleLike} style={styles.likeButton}>
             {isLiked ? <FaHeart color="#e53e3e" /> : <FaRegHeart />}
-            <span>{song.likeCount}</span>
+            <span>{song.total_likes}</span>
           </button>
         </div>
         
         <div style={styles.stat}>
           <FaStar color="#f6e05e" />
-          <span>{song.averageRating.toFixed(1)} ({song.ratingCount})</span>
+          <span>{song.average_rating.toFixed(1)} ({song.total_ratings})</span>
         </div>
         
         <div style={styles.stat}>
-          <span>Plays: {song.playCount}</span>
+          <span>Plays: {song.total_plays}</span>
         </div>
       </div>
       
@@ -104,7 +98,7 @@ const SongItem = ({ song, onDelete, isAdmin }) => {
         <audio 
           controls 
           style={styles.audioPlayer}
-          src={`http://localhost:5198/uploads/${song.filePath}`}
+          src={`http://localhost:8000${song.audio_file}`}
         />
       </div>
     </div>

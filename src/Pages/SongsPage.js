@@ -1,18 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import SongItem from '../components/SongItem';
-import { getAllSongs, deleteSong } from '../services/songs';
+import { getAllSongs, deleteSong } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const SongsPage = () => {
   const [songs, setSongs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const { isSuperUser } = useAuth();
+  const { currentUser } = useAuth();
 
   useEffect(() => {
     const fetchSongs = async () => {
       try {
         const response = await getAllSongs();
-        setSongs(response.data);
+        
+        // Fix: Extract the array of songs from the response
+        const songsData = Array.isArray(response.data) ? 
+                          response.data : 
+                          response.data.results || [];
+        
+        setSongs(songsData);
         setLoading(false);
       } catch (error) {
         console.error('Failed to fetch songs:', error);
@@ -42,8 +48,8 @@ const SongsPage = () => {
           <SongItem 
             key={song.id} 
             song={song} 
-            onDelete={isSuperUser ? handleDelete : null}
-            isAdmin={isSuperUser}
+            onDelete={currentUser?.isAdmin ? handleDelete : null}
+            isAdmin={currentUser?.isAdmin}
           />
         ))}
       </div>
@@ -51,6 +57,7 @@ const SongsPage = () => {
   );
 };
 
+// Styles remain the same
 const styles = {
   container: {
     padding: '24px'

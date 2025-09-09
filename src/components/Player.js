@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { usePlayer } from '../context/PlayerContext';  // Fixed import statement
+import { usePlayer } from '../context/PlayerContext';
 
 const Player = () => {
   const { currentSong, isPlaying, togglePlay, audioRef } = usePlayer();
@@ -20,7 +20,7 @@ const Player = () => {
     <div style={styles.player}>
       <div style={styles.songInfo}>
         <h4 style={styles.title}>{currentSong.title}</h4>
-        <p style={styles.artist}>{currentSong.artistName}</p>
+        <p style={styles.artist}>{currentSong.artist_name}</p>
       </div>
       
       <button onClick={togglePlay} style={styles.playButton}>
@@ -29,7 +29,7 @@ const Player = () => {
       
       <audio
         ref={audioRef}
-        src={`http://localhost:5198/uploads/${currentSong.filePath}`}
+        src={`http://localhost:8000${currentSong.audio_file}`}
         onEnded={togglePlay}
       />
     </div>

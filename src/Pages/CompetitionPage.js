@@ -3,26 +3,31 @@ import {
   createCompetition, 
   getAllCompetitions, 
   deleteCompetition 
-} from '../services/competitions';
+} from '../services/api';
 
 const CompetitionPage = () => {
   const [competitions, setCompetitions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [newCompetition, setNewCompetition] = useState({
     name: '',
-    submissionStartDate: '',
-    submissionEndDate: '',
-    evaluationEndDate: ''
+    submission_start: '',
+    submission_end: '',
+    evaluation_end: ''
   });
 
   useEffect(() => {
     const fetchCompetitions = async () => {
       try {
+        setLoading(true);
         const response = await getAllCompetitions();
-        setCompetitions(response.data);
-        setLoading(false);
+        // Ensure we get the data array from the response
+        setCompetitions(response.data || []);
+        setError('');
       } catch (error) {
         console.error('Failed to fetch competitions:', error);
+        setError('Failed to load competitions. Please try again.');
+      } finally {
         setLoading(false);
       }
     };
@@ -36,17 +41,25 @@ const CompetitionPage = () => {
   };
 
   const handleCreate = async () => {
+    if (!newCompetition.name.trim()) {
+      setError('Competition name is required');
+      return;
+    }
+    
     try {
       const response = await createCompetition(newCompetition);
-      setCompetitions([...competitions, response.data]);
+      // Add new competition to state using functional update
+      setCompetitions(prev => [...prev, response.data]);
       setNewCompetition({ 
         name: '', 
-        submissionStartDate: '', 
-        submissionEndDate: '',
-        evaluationEndDate: ''
+        submission_start: '', 
+        submission_end: '',
+        evaluation_end: ''
       });
+      setError('');
     } catch (error) {
       console.error('Failed to create competition:', error);
+      setError('Failed to create competition. Please try again.');
     }
   };
 
@@ -54,9 +67,12 @@ const CompetitionPage = () => {
     if (window.confirm('Are you sure you want to delete this competition?')) {
       try {
         await deleteCompetition(id);
-        setCompetitions(competitions.filter(comp => comp.id !== id));
+        // Remove competition from state
+        setCompetitions(prev => prev.filter(comp => comp.id !== id));
+        setError('');
       } catch (error) {
         console.error('Failed to delete competition:', error);
+        setError('Failed to delete competition. Please try again.');
       }
     }
   };
@@ -66,6 +82,8 @@ const CompetitionPage = () => {
   return (
     <div style={styles.container}>
       <h1 style={styles.title}>Manage Competitions</h1>
+      
+      {error && <div style={styles.error}>{error}</div>}
       
       <div style={styles.formSection}>
         <h2 style={styles.sectionTitle}>Create New Competition</h2>
@@ -77,36 +95,40 @@ const CompetitionPage = () => {
             value={newCompetition.name}
             onChange={handleInputChange}
             style={styles.input}
+            required
           />
         </div>
         <div style={styles.formGroup}>
           <label style={styles.label}>Submission Start Date</label>
           <input
-            type="date"
-            name="submissionStartDate"
-            value={newCompetition.submissionStartDate}
+            type="datetime-local"
+            name="submission_start"
+            value={newCompetition.submission_start}
             onChange={handleInputChange}
             style={styles.input}
+            required
           />
         </div>
         <div style={styles.formGroup}>
           <label style={styles.label}>Submission End Date</label>
           <input
-            type="date"
-            name="submissionEndDate"
-            value={newCompetition.submissionEndDate}
+            type="datetime-local"
+            name="submission_end"
+            value={newCompetition.submission_end}
             onChange={handleInputChange}
             style={styles.input}
+            required
           />
         </div>
         <div style={styles.formGroup}>
           <label style={styles.label}>Evaluation End Date</label>
           <input
-            type="date"
-            name="evaluationEndDate"
-            value={newCompetition.evaluationEndDate}
+            type="datetime-local"
+            name="evaluation_end"
+            value={newCompetition.evaluation_end}
             onChange={handleInputChange}
             style={styles.input}
+            required
           />
         </div>
         <button 
@@ -120,27 +142,31 @@ const CompetitionPage = () => {
       <div style={styles.listSection}>
         <h2 style={styles.sectionTitle}>Active Competitions</h2>
         <div style={styles.competitionList}>
-          {competitions.map(competition => (
-            <div key={competition.id} style={styles.competitionCard}>
-              <h3 style={styles.compTitle}>{competition.name}</h3>
-              <p>
-                <strong>Submission:</strong> {new Date(competition.submissionStartDate).toLocaleDateString()} 
-                {' - '}
-                {new Date(competition.submissionEndDate).toLocaleDateString()}
-              </p>
-              <p>
-                <strong>Evaluation:</strong> {new Date(competition.submissionEndDate).toLocaleDateString()} 
-                {' - '}
-                {new Date(competition.evaluationEndDate).toLocaleDateString()}
-              </p>
-              <button 
-                onClick={() => handleDelete(competition.id)}
-                style={styles.deleteButton}
-              >
-                Delete
-              </button>
-            </div>
-          ))}
+          {competitions.length === 0 ? (
+            <p>No competitions found</p>
+          ) : (
+            competitions.map(competition => (
+              <div key={competition.id} style={styles.competitionCard}>
+                <h3 style={styles.compTitle}>{competition.name}</h3>
+                <p>
+                  <strong>Submission:</strong> {new Date(competition.submission_start).toLocaleString()} 
+                  {' - '}
+                  {new Date(competition.submission_end).toLocaleString()}
+                </p>
+                <p>
+                  <strong>Evaluation:</strong> {new Date(competition.submission_end).toLocaleString()} 
+                  {' - '}
+                  {new Date(competition.evaluation_end).toLocaleString()}
+                </p>
+                <button 
+                  onClick={() => handleDelete(competition.id)}
+                  style={styles.deleteButton}
+                >
+                  Delete
+                </button>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>
@@ -223,6 +249,14 @@ const styles = {
   },
   loading: {
     padding: '24px',
+    textAlign: 'center'
+  },
+  error: {
+    color: '#e53e3e',
+    backgroundColor: '#fff5f5',
+    padding: '12px',
+    borderRadius: '4px',
+    marginBottom: '16px',
     textAlign: 'center'
   }
 };

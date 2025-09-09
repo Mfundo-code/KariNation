@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { uploadSong } from '../services/songs';
+import { uploadSong } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const UploadPage = () => {
   const [formData, setFormData] = useState({
     title: '',
-    artistName: '',
-    audioFile: null
+    artist_name: '',
+    audio_file: null,
+    competition: ''
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -19,7 +20,7 @@ const UploadPage = () => {
   };
 
   const handleFileChange = (e) => {
-    setFormData(prev => ({ ...prev, audioFile: e.target.files[0] }));
+    setFormData(prev => ({ ...prev, audio_file: e.target.files[0] }));
   };
 
   const handleSubmit = async (e) => {
@@ -30,18 +31,22 @@ const UploadPage = () => {
     try {
       const data = new FormData();
       data.append('title', formData.title);
-      data.append('artistName', formData.artistName);
-      data.append('audioFile', formData.audioFile);
+      data.append('artist_name', formData.artist_name);
+      data.append('audio_file', formData.audio_file);
+      if (formData.competition) {
+        data.append('competition', formData.competition);
+      }
       
       await uploadSong(data);
       setSuccess(true);
       setFormData({
         title: '',
-        artistName: '',
-        audioFile: null
+        artist_name: '',
+        audio_file: null,
+        competition: ''
       });
     } catch (err) {
-      setError('Failed to upload song. Please try again.');
+      setError(err.response?.data?.error || 'Failed to upload song. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -82,8 +87,8 @@ const UploadPage = () => {
             <label style={styles.label}>Artist Name</label>
             <input
               type="text"
-              name="artistName"
-              value={formData.artistName}
+              name="artist_name"
+              value={formData.artist_name}
               onChange={handleChange}
               style={styles.input}
               required
@@ -91,10 +96,22 @@ const UploadPage = () => {
           </div>
           
           <div style={styles.formGroup}>
+            <label style={styles.label}>Competition (optional)</label>
+            <input
+              type="number"
+              name="competition"
+              value={formData.competition}
+              onChange={handleChange}
+              style={styles.input}
+              placeholder="Competition ID"
+            />
+          </div>
+          
+          <div style={styles.formGroup}>
             <label style={styles.label}>Audio File (MP3)</label>
             <input
               type="file"
-              name="audioFile"
+              name="audio_file"
               onChange={handleFileChange}
               style={styles.fileInput}
               accept="audio/mp3"

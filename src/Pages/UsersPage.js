@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import api from '../services/api';
+import { getUsers, deleteUser } from '../services/api';
 
 const UsersPage = () => {
   const [users, setUsers] = useState([]);
@@ -8,7 +8,7 @@ const UsersPage = () => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const response = await api.get('/users');
+        const response = await getUsers();
         setUsers(response.data);
         setLoading(false);
       } catch (error) {
@@ -20,10 +20,10 @@ const UsersPage = () => {
     fetchUsers();
   }, []);
 
-  const deleteUser = async (userId) => {
+  const handleDelete = async (userId) => {
     if (window.confirm('Are you sure you want to delete this user?')) {
       try {
-        await api.delete(`/users/${userId}`);
+        await deleteUser(userId);
         setUsers(users.filter(user => user.id !== userId));
       } catch (error) {
         console.error('Failed to delete user:', error);
@@ -40,19 +40,23 @@ const UsersPage = () => {
         <table style={styles.table}>
           <thead>
             <tr>
+              <th style={styles.th}>ID</th>
               <th style={styles.th}>Email</th>
-              <th style={styles.th}>Role</th>
+              <th style={styles.th}>Admin</th>
+              <th style={styles.th}>Joined</th>
               <th style={styles.th}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {users.map(user => (
               <tr key={user.id}>
+                <td style={styles.td}>{user.id}</td>
                 <td style={styles.td}>{user.email}</td>
-                <td style={styles.td}>{user.role}</td>
+                <td style={styles.td}>{user.is_staff ? 'Yes' : 'No'}</td>
+                <td style={styles.td}>{new Date(user.date_joined).toLocaleDateString()}</td>
                 <td style={styles.td}>
                   <button 
-                    onClick={() => deleteUser(user.id)}
+                    onClick={() => handleDelete(user.id)}
                     style={styles.deleteButton}
                   >
                     Delete
